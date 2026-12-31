@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/ula-dark.svg">
+    <img src="assets/brand/ula-light.svg" alt="ULA" width="300">
+  </picture>
+</p>
+
 <h1 align="center">Unified Limit Adjuster</h1>
 
 <p align="center">

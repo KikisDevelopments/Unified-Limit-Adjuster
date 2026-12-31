@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+<title>ULA icon, 16 px</title>
+<rect width="16" height="16" rx="2.5" fill="#1E1E1E"/>
+<path fill="#F2F2F2" d="M3 7 H6 V11 H10 V7 H13 V13 L12 14 H4 L3 13 Z"/>
+<path fill="#E53935" d="M0 2 H5 V5 H0 Z"/><path fill="#FFA726" d="M6 2 H10 V5 H6 Z"/><path fill="#1E88E5" d="M11 2 H16 V5 H11 Z"/>
+</svg>
