@@ -8,13 +8,15 @@
 // trampoline slot is a 14-byte FF 25 absolute jump to a MASM detour that runs
 // in the game's register context.
 //
-// The installer applies every site or none. It compares each site with its
-// expected bytes and unlocks every page before the first write. A mismatch
-// from another game build or another mod's hook stops it with no byte changed.
+// The sites are grouped into features. UnifiedLimitAdjuster.ini beside the
+// ASI switches each feature on or off. A feature is applied whole or not at
+// all: the installer compares each of its sites with the expected bytes and
+// unlocks every page before the first write. A mismatch from another mod's
+// hook skips that feature only and leaves its bytes unchanged.
 //
 // Build: build.bat, which runs ml64, cl and link from VS BuildTools.
 // Install: copy UnifiedLimitAdjuster.asi beside GTA5.exe.
-// Log: ula.log beside the ASI.
+// Log: ula.log beside the ASI. Settings: UnifiedLimitAdjuster.ini beside the ASI.
 
 #include <windows.h>
 #include <cstdint>
@@ -58,82 +60,89 @@ extern "C" void DecalGuard2(void);
 extern "C" void Table2WriteGuard(void);
 
 // --------------------------------------------------------------- patch data
-struct BytePatch { uint32_t rva; const unsigned char* expect; const unsigned char* patch; uint32_t len; const char* what; };
+// Features that patch code. Extras 13 to 16 are data only and are handled apart.
+enum { G_BONES, G_PARTS, G_COUNT };
+static const char* const kGroupKey[G_COUNT] = { "Bones255", "Parts128" };
+static bool g_on[G_COUNT] = { true, true };   // from the ini
+static bool g_extrasOn = true;                // from the ini
+static bool g_apply[G_COUNT] = { false, false };
+
+struct BytePatch { uint32_t rva; const unsigned char* expect; const unsigned char* patch; uint32_t len; const char* what; int group; };
 
 #define B(s) ((const unsigned char*)(s))
 static const BytePatch g_patches[] = {
-    { 0x17094b6, (const unsigned char*)"\xb8\x48\x36\x00\x00", (const unsigned char*)"\xb8\x48\x37\x00\x00", 5, "fn1 frame 0x3648 to 0x3748" },
-    { 0x1709d3a, (const unsigned char*)"\x48\x81\xc4\x48\x36\x00\x00", (const unsigned char*)"\x48\x81\xc4\x48\x37\x00\x00", 7, "fn1 epilogue add rsp" },
-    { 0x1709af9, (const unsigned char*)"\x48\x8d\x85\x40\x01\x00\x00", (const unsigned char*)"\x48\x8d\x85\x80\xfe\xff\xff", 7, "fn1 remap table moved to [rbp-0x180]" },
-    { 0x1707ce2, (const unsigned char*)"\x44\x8a\x84\x05\x20\x01\x00\x00", (const unsigned char*)"\x44\x8a\x84\x05\x80\xfe\xff\xff", 8, "fn2 tableB read moved to [rbp-0x180]" },
-    { 0x1707a29, (const unsigned char*)"\x48\x81\xec\xc0\x02\x00\x00", (const unsigned char*)"\x48\x81\xec\xc0\x03\x00\x00", 7, "fn2 frame 0x2c0 to 0x3c0" },
-    { 0x1708120, (const unsigned char*)"\x48\x81\xc4\xc0\x02\x00\x00", (const unsigned char*)"\x48\x81\xc4\xc0\x03\x00\x00", 7, "fn2 epilogue add rsp" },
-    { 0x1708118, (const unsigned char*)"\x48\x8b\x9c\x24\x08\x03\x00\x00", (const unsigned char*)"\x48\x8b\x9c\x24\x08\x04\x00\x00", 8, "fn2 stack-arg shift" },
+    { 0x17094b6, (const unsigned char*)"\xb8\x48\x36\x00\x00", (const unsigned char*)"\xb8\x48\x37\x00\x00", 5, "fn1 frame 0x3648 to 0x3748", G_BONES },
+    { 0x1709d3a, (const unsigned char*)"\x48\x81\xc4\x48\x36\x00\x00", (const unsigned char*)"\x48\x81\xc4\x48\x37\x00\x00", 7, "fn1 epilogue add rsp", G_BONES },
+    { 0x1709af9, (const unsigned char*)"\x48\x8d\x85\x40\x01\x00\x00", (const unsigned char*)"\x48\x8d\x85\x80\xfe\xff\xff", 7, "fn1 remap table moved to [rbp-0x180]", G_BONES },
+    { 0x1707ce2, (const unsigned char*)"\x44\x8a\x84\x05\x20\x01\x00\x00", (const unsigned char*)"\x44\x8a\x84\x05\x80\xfe\xff\xff", 8, "fn2 tableB read moved to [rbp-0x180]", G_BONES },
+    { 0x1707a29, (const unsigned char*)"\x48\x81\xec\xc0\x02\x00\x00", (const unsigned char*)"\x48\x81\xec\xc0\x03\x00\x00", 7, "fn2 frame 0x2c0 to 0x3c0", G_BONES },
+    { 0x1708120, (const unsigned char*)"\x48\x81\xc4\xc0\x02\x00\x00", (const unsigned char*)"\x48\x81\xc4\xc0\x03\x00\x00", 7, "fn2 epilogue add rsp", G_BONES },
+    { 0x1708118, (const unsigned char*)"\x48\x8b\x9c\x24\x08\x03\x00\x00", (const unsigned char*)"\x48\x8b\x9c\x24\x08\x04\x00\x00", 8, "fn2 stack-arg shift", G_BONES },
     // These two entries are the UNWIND_INFO records of the two functions.
     // They hold the stack allocation size and the rbx save offset, which grow
     // by 0x100 with the frame.
-    { 0x1d0c7e0, (const unsigned char*)"\x33\x01\xc9\x06", (const unsigned char*)"\x33\x01\xe9\x06", 4, "fn1 UNWIND_INFO alloc 0x3648 to 0x3748" },
-    { 0x1d0c7c4, (const unsigned char*)"\x2c\x34\x61\x00\x2c\x01\x58\x00", (const unsigned char*)"\x2c\x34\x81\x00\x2c\x01\x78\x00", 8, "fn2 UNWIND_INFO rbx save + alloc 0x2c0 to 0x3c0" },
+    { 0x1d0c7e0, (const unsigned char*)"\x33\x01\xc9\x06", (const unsigned char*)"\x33\x01\xe9\x06", 4, "fn1 UNWIND_INFO alloc 0x3648 to 0x3748", G_BONES },
+    { 0x1d0c7c4, (const unsigned char*)"\x2c\x34\x61\x00\x2c\x01\x58\x00", (const unsigned char*)"\x2c\x34\x81\x00\x2c\x01\x78\x00", 8, "fn2 UNWIND_INFO rbx save + alloc 0x2c0 to 0x3c0", G_BONES },
     // Vehicle glass state. This is a physics child limit and not a bone
     // limit. The game keeps two 64-bit bitsets indexed by physics child in a
     // 0x18-byte entity extension, A at +8 and B at +0x10. These patches make
     // both 128 bits in a 0x28-byte extension, A at +8 and B at +0x18. They
     // must be applied before any vehicle exists.
-    { 0x4e4df2, B("\xb9\x18\x00\x00\x00"), B("\xb9\x28\x00\x00\x00"), 5, "glass: alloc 0x18 to 0x28" },
-    { 0x4e4e57, B("\x83\x63\x08\x00\x83\x63\x0c\x00\x83\x63\x10\x00\x83\x63\x14\x00"), B("\x0f\x57\xc0\x0f\x11\x43\x08\x0f\x11\x43\x18\x0f\x1f\x44\x00\x00"), 16, "glass: ctor zero 32 bytes" },
-    { 0x4eac31, B("\x44\x21\x74\x90\x10"), B("\x44\x21\x74\x90\x18"), 5, "glass: B base +0x10 to +0x18" },
-    { 0x77ad67, B("\x48\x83\xc0\x10"), B("\x48\x83\xc0\x18"), 4, "glass: B base +0x10 to +0x18" },
-    { 0x77ad77, B("\x48\x83\xf9\x02"), B("\x48\x83\xf9\x04"), 4, "glass: any-bit loop 2 to 4 dwords" },
-    { 0x77b8db, B("\x48\x83\xc0\x10"), B("\x48\x83\xc0\x18"), 4, "glass: B base +0x10 to +0x18" },
-    { 0x77b8eb, B("\x48\x83\xf9\x02"), B("\x48\x83\xf9\x04"), 4, "glass: any-bit loop 2 to 4 dwords" },
-    { 0xdff363, B("\x48\x83\xc0\x10"), B("\x48\x83\xc0\x18"), 4, "glass: B base +0x10 to +0x18" },
-    { 0xdff373, B("\x49\x83\xf8\x02"), B("\x49\x83\xf8\x04"), 4, "glass: any-bit loop 2 to 4 dwords" },
-    { 0xe21083, B("\x8b\x44\x88\x10"), B("\x8b\x44\x88\x18"), 4, "glass: B base +0x10 to +0x18" },
-    { 0xe23523, B("\x42\x09\x54\x80\x10"), B("\x42\x09\x54\x80\x18"), 5, "glass: B base +0x10 to +0x18" },
-    { 0xe23630, B("\x83\x60\x08\x00\x83\x60\x0c\x00\x83\x60\x10\x00\x83\x60\x14\x00"), B("\x0f\x57\xc0\x0f\x11\x40\x08\x0f\x11\x40\x18\x0f\x1f\x44\x00\x00"), 16, "glass: clear 32 bytes" },
-    { 0xe23b09, B("\x42\x09\x54\x80\x10"), B("\x42\x09\x54\x80\x18"), 5, "glass: B base +0x10 to +0x18" },
-    { 0xe23c0a, B("\x42\x09\x54\x80\x10"), B("\x42\x09\x54\x80\x18"), 5, "glass: B base +0x10 to +0x18" },
-    { 0xe24934, B("\x42\x09\x54\x80\x10"), B("\x42\x09\x54\x80\x18"), 5, "glass: B base +0x10 to +0x18" },
-    { 0xe350a9, B("\x09\x5c\xb0\x10"), B("\x09\x5c\xb0\x18"), 4, "glass: B base +0x10 to +0x18" },
-    { 0xe35304, B("\x42\x09\x54\x80\x10"), B("\x42\x09\x54\x80\x18"), 5, "glass: B base +0x10 to +0x18" },
-    { 0xe3f639, B("\x83\x60\x08\x00\x83\x60\x0c\x00\x83\x60\x10\x00\x83\x60\x14\x00"), B("\x0f\x57\xc0\x0f\x11\x40\x08\x0f\x11\x40\x18\x0f\x1f\x44\x00\x00"), 16, "glass: clear 32 bytes" },
-    { 0xe41a8a, B("\x42\x09\x54\x80\x10"), B("\x42\x09\x54\x80\x18"), 5, "glass: B base +0x10 to +0x18" },
-    { 0xe53194, B("\x8b\x44\x88\x10"), B("\x8b\x44\x88\x18"), 4, "glass: B base +0x10 to +0x18" },
-    { 0xe5bfcb, B("\x8b\x44\x88\x10"), B("\x8b\x44\x88\x18"), 4, "glass: B base +0x10 to +0x18" },
-    { 0xe5c002, B("\x09\x6c\x90\x10"), B("\x09\x6c\x90\x18"), 4, "glass: B base +0x10 to +0x18" },
-    { 0xf55b1c, B("\x21\x5c\xb0\x10"), B("\x21\x5c\xb0\x18"), 4, "glass: B base +0x10 to +0x18" },
-    { 0xf6d70a, B("\x48\x83\xf9\x02"), B("\x48\x83\xf9\x04"), 4, "glass: any-bit loop 2 to 4 dwords" },
-    { 0xf94663, B("\x48\x83\xc0\x10"), B("\x48\x83\xc0\x18"), 4, "glass: B base +0x10 to +0x18" },
-    { 0xf94672, B("\x48\x83\xf9\x02"), B("\x48\x83\xf9\x04"), 4, "glass: any-bit loop 2 to 4 dwords" },
-    { 0xf97a0b, B("\x48\x83\xf9\x02"), B("\x48\x83\xf9\x04"), 4, "glass: any-bit loop 2 to 4 dwords" },
-    { 0x1046b2b, B("\x8b\x44\x88\x10"), B("\x8b\x44\x88\x18"), 4, "glass: B base +0x10 to +0x18" },
-    { 0x1070060, B("\x8b\x44\x88\x10"), B("\x8b\x44\x88\x18"), 4, "glass: B base +0x10 to +0x18" },
-    { 0x107d1b8, B("\x8b\x44\x88\x10"), B("\x8b\x44\x88\x18"), 4, "glass: B base +0x10 to +0x18" },
-    { 0x107ec5c, B("\x8b\x44\x88\x10"), B("\x8b\x44\x88\x18"), 4, "glass: B base +0x10 to +0x18" },
+    { 0x4e4df2, B("\xb9\x18\x00\x00\x00"), B("\xb9\x28\x00\x00\x00"), 5, "glass: alloc 0x18 to 0x28", G_PARTS },
+    { 0x4e4e57, B("\x83\x63\x08\x00\x83\x63\x0c\x00\x83\x63\x10\x00\x83\x63\x14\x00"), B("\x0f\x57\xc0\x0f\x11\x43\x08\x0f\x11\x43\x18\x0f\x1f\x44\x00\x00"), 16, "glass: ctor zero 32 bytes", G_PARTS },
+    { 0x4eac31, B("\x44\x21\x74\x90\x10"), B("\x44\x21\x74\x90\x18"), 5, "glass: B base +0x10 to +0x18", G_PARTS },
+    { 0x77ad67, B("\x48\x83\xc0\x10"), B("\x48\x83\xc0\x18"), 4, "glass: B base +0x10 to +0x18", G_PARTS },
+    { 0x77ad77, B("\x48\x83\xf9\x02"), B("\x48\x83\xf9\x04"), 4, "glass: any-bit loop 2 to 4 dwords", G_PARTS },
+    { 0x77b8db, B("\x48\x83\xc0\x10"), B("\x48\x83\xc0\x18"), 4, "glass: B base +0x10 to +0x18", G_PARTS },
+    { 0x77b8eb, B("\x48\x83\xf9\x02"), B("\x48\x83\xf9\x04"), 4, "glass: any-bit loop 2 to 4 dwords", G_PARTS },
+    { 0xdff363, B("\x48\x83\xc0\x10"), B("\x48\x83\xc0\x18"), 4, "glass: B base +0x10 to +0x18", G_PARTS },
+    { 0xdff373, B("\x49\x83\xf8\x02"), B("\x49\x83\xf8\x04"), 4, "glass: any-bit loop 2 to 4 dwords", G_PARTS },
+    { 0xe21083, B("\x8b\x44\x88\x10"), B("\x8b\x44\x88\x18"), 4, "glass: B base +0x10 to +0x18", G_PARTS },
+    { 0xe23523, B("\x42\x09\x54\x80\x10"), B("\x42\x09\x54\x80\x18"), 5, "glass: B base +0x10 to +0x18", G_PARTS },
+    { 0xe23630, B("\x83\x60\x08\x00\x83\x60\x0c\x00\x83\x60\x10\x00\x83\x60\x14\x00"), B("\x0f\x57\xc0\x0f\x11\x40\x08\x0f\x11\x40\x18\x0f\x1f\x44\x00\x00"), 16, "glass: clear 32 bytes", G_PARTS },
+    { 0xe23b09, B("\x42\x09\x54\x80\x10"), B("\x42\x09\x54\x80\x18"), 5, "glass: B base +0x10 to +0x18", G_PARTS },
+    { 0xe23c0a, B("\x42\x09\x54\x80\x10"), B("\x42\x09\x54\x80\x18"), 5, "glass: B base +0x10 to +0x18", G_PARTS },
+    { 0xe24934, B("\x42\x09\x54\x80\x10"), B("\x42\x09\x54\x80\x18"), 5, "glass: B base +0x10 to +0x18", G_PARTS },
+    { 0xe350a9, B("\x09\x5c\xb0\x10"), B("\x09\x5c\xb0\x18"), 4, "glass: B base +0x10 to +0x18", G_PARTS },
+    { 0xe35304, B("\x42\x09\x54\x80\x10"), B("\x42\x09\x54\x80\x18"), 5, "glass: B base +0x10 to +0x18", G_PARTS },
+    { 0xe3f639, B("\x83\x60\x08\x00\x83\x60\x0c\x00\x83\x60\x10\x00\x83\x60\x14\x00"), B("\x0f\x57\xc0\x0f\x11\x40\x08\x0f\x11\x40\x18\x0f\x1f\x44\x00\x00"), 16, "glass: clear 32 bytes", G_PARTS },
+    { 0xe41a8a, B("\x42\x09\x54\x80\x10"), B("\x42\x09\x54\x80\x18"), 5, "glass: B base +0x10 to +0x18", G_PARTS },
+    { 0xe53194, B("\x8b\x44\x88\x10"), B("\x8b\x44\x88\x18"), 4, "glass: B base +0x10 to +0x18", G_PARTS },
+    { 0xe5bfcb, B("\x8b\x44\x88\x10"), B("\x8b\x44\x88\x18"), 4, "glass: B base +0x10 to +0x18", G_PARTS },
+    { 0xe5c002, B("\x09\x6c\x90\x10"), B("\x09\x6c\x90\x18"), 4, "glass: B base +0x10 to +0x18", G_PARTS },
+    { 0xf55b1c, B("\x21\x5c\xb0\x10"), B("\x21\x5c\xb0\x18"), 4, "glass: B base +0x10 to +0x18", G_PARTS },
+    { 0xf6d70a, B("\x48\x83\xf9\x02"), B("\x48\x83\xf9\x04"), 4, "glass: any-bit loop 2 to 4 dwords", G_PARTS },
+    { 0xf94663, B("\x48\x83\xc0\x10"), B("\x48\x83\xc0\x18"), 4, "glass: B base +0x10 to +0x18", G_PARTS },
+    { 0xf94672, B("\x48\x83\xf9\x02"), B("\x48\x83\xf9\x04"), 4, "glass: any-bit loop 2 to 4 dwords", G_PARTS },
+    { 0xf97a0b, B("\x48\x83\xf9\x02"), B("\x48\x83\xf9\x04"), 4, "glass: any-bit loop 2 to 4 dwords", G_PARTS },
+    { 0x1046b2b, B("\x8b\x44\x88\x10"), B("\x8b\x44\x88\x18"), 4, "glass: B base +0x10 to +0x18", G_PARTS },
+    { 0x1070060, B("\x8b\x44\x88\x10"), B("\x8b\x44\x88\x18"), 4, "glass: B base +0x10 to +0x18", G_PARTS },
+    { 0x107d1b8, B("\x8b\x44\x88\x10"), B("\x8b\x44\x88\x18"), 4, "glass: B base +0x10 to +0x18", G_PARTS },
+    { 0x107ec5c, B("\x8b\x44\x88\x10"), B("\x8b\x44\x88\x18"), 4, "glass: B base +0x10 to +0x18", G_PARTS },
 };
 
-struct Hook { uint32_t rva; const unsigned char* expect; uint32_t len; void* detour; uintptr_t* resumeSlot; uint32_t resumeRva; const char* what; };
+struct Hook { uint32_t rva; const unsigned char* expect; uint32_t len; void* detour; uintptr_t* resumeSlot; uint32_t resumeRva; const char* what; int group; };
 static const Hook g_hooks[] = {
-    { 0x1709a6b, B("\xba\xff\x00\x00\x00"),                     5, (void*)BoneRemapInit,    &g_resumeA,  0x1709ad1, "remap-init loop" },
-    { 0x1707aa2, B("\x41\xbc\x80\x00\x00\x00"),                 6, (void*)EntryInitExt,     &g_resumeB,  0x1707c30, "entry-init chunk" },
-    { 0x1709856, B("\x88\x84\x1d\xc0\x02\x00\x00"),             7, (void*)Table2WriteGuard, &g_resumeT2, 0x170985d, "table2 write guard" },
-    { 0x170227f, B("\x0f\xb7\x40\x5e\x49\x83\xc7\x0f"),         8, (void*)DecalGuard0,      &g_resumeD0, 0x1702287, "decal guard 0" },
-    { 0x170248a, B("\x44\x0f\xb7\x68\x5e\x49\x83\xc6\x0f"),     9, (void*)DecalGuard1,      &g_resumeD1, 0x1702493, "decal guard 1" },
-    { 0x17026ec, B("\x44\x8b\x70\x20\x48\x8b\x07"),             7, (void*)DecalGuard2,      &g_resumeD2, 0x17026f3, "decal guard 2" },
+    { 0x1709a6b, B("\xba\xff\x00\x00\x00"),                     5, (void*)BoneRemapInit,    &g_resumeA,  0x1709ad1, "remap-init loop", G_BONES },
+    { 0x1707aa2, B("\x41\xbc\x80\x00\x00\x00"),                 6, (void*)EntryInitExt,     &g_resumeB,  0x1707c30, "entry-init chunk", G_BONES },
+    { 0x1709856, B("\x88\x84\x1d\xc0\x02\x00\x00"),             7, (void*)Table2WriteGuard, &g_resumeT2, 0x170985d, "table2 write guard", G_BONES },
+    { 0x170227f, B("\x0f\xb7\x40\x5e\x49\x83\xc7\x0f"),         8, (void*)DecalGuard0,      &g_resumeD0, 0x1702287, "decal guard 0", G_BONES },
+    { 0x170248a, B("\x44\x0f\xb7\x68\x5e\x49\x83\xc6\x0f"),     9, (void*)DecalGuard1,      &g_resumeD1, 0x1702493, "decal guard 1", G_BONES },
+    { 0x17026ec, B("\x44\x8b\x70\x20\x48\x8b\x07"),             7, (void*)DecalGuard2,      &g_resumeD2, 0x17026f3, "decal guard 2", G_BONES },
     // Collision tree header capacity for vehicles with more than 64 physics
     // children. This is a physics child limit and not a bone limit.
-    { 0x1546007, B("\x44\x0f\xb7\x62\x78"),                     5, (void*)BvhCloneCap,      &g_resumeBvh, 0x154600c, "bvh clone header capacity" },
+    { 0x1546007, B("\x44\x0f\xb7\x62\x78"),                     5, (void*)BvhCloneCap,      &g_resumeBvh, 0x154600c, "bvh clone header capacity", G_PARTS },
     // Glass state. These three sites clear both bitsets. Two qword stores
     // leave no room for four, so each site is a hook.
-    { 0xe24b1a, B("\x48\x89\x48\x08\x48\x89\x48\x10"),         8, (void*)GlassClearRcx,    &g_resumeG0, 0xe24b22, "glass: clear 32 bytes, zero in rcx" },
-    { 0xf54103, B("\x4c\x89\x60\x08\x4c\x89\x60\x10"),         8, (void*)GlassClearR12,    &g_resumeG1, 0xf5410b, "glass: clear 32 bytes, zero in r12" },
-    { 0xf559ba, B("\x4c\x89\x78\x08\x4c\x89\x78\x10"),         8, (void*)GlassClearR15,    &g_resumeG2, 0xf559c2, "glass: clear 32 bytes, zero in r15" },
+    { 0xe24b1a, B("\x48\x89\x48\x08\x48\x89\x48\x10"),         8, (void*)GlassClearRcx,    &g_resumeG0, 0xe24b22, "glass: clear 32 bytes, zero in rcx", G_PARTS },
+    { 0xf54103, B("\x4c\x89\x60\x08\x4c\x89\x60\x10"),         8, (void*)GlassClearR12,    &g_resumeG1, 0xf5410b, "glass: clear 32 bytes, zero in r12", G_PARTS },
+    { 0xf559ba, B("\x4c\x89\x78\x08\x4c\x89\x78\x10"),         8, (void*)GlassClearR15,    &g_resumeG2, 0xf559c2, "glass: clear 32 bytes, zero in r15", G_PARTS },
 };
 #undef B
 
 // ------------------------------------------------------------------ helpers
-// One flat list, so the installer checks, unlocks and writes every site together.
-struct Site { unsigned char* at; const unsigned char* expect; unsigned char bytes[16]; uint32_t len; const char* what; DWORD old; };
+// One flat list, so the installer checks, unlocks and writes every chosen site together.
+struct Site { unsigned char* at; const unsigned char* expect; unsigned char bytes[16]; uint32_t len; const char* what; DWORD old; int group; };
 static const int kPatches = sizeof(g_patches) / sizeof(g_patches[0]);
 static const int kHooks   = sizeof(g_hooks) / sizeof(g_hooks[0]);
 static const int kSites   = kPatches + kHooks;
@@ -144,21 +153,21 @@ static void BuildSites() {
     for (const BytePatch& p : g_patches) {
         Site& s = g_sites[n++];
         s.at = (unsigned char*)(g_base + p.rva); s.expect = p.expect;
-        s.len = p.len; s.what = p.what;
+        s.len = p.len; s.what = p.what; s.group = p.group;
         memcpy(s.bytes, p.patch, p.len);
     }
     for (const Hook& h : g_hooks) {
         Site& s = g_sites[n++];
         s.at = (unsigned char*)(g_base + h.rva); s.expect = h.expect;
-        s.len = h.len; s.what = h.what;
+        s.len = h.len; s.what = h.what; s.group = h.group;
         memset(s.bytes, 0x90, sizeof(s.bytes));   // PrepareHooks writes the E9 jump here
     }
 }
 
-static int CountMismatches(bool log) {
+static int CountMismatches(int group, bool log) {
     int bad = 0;
     for (const Site& s : g_sites)
-        if (memcmp(s.at, s.expect, s.len) != 0) {
+        if (s.group == group && memcmp(s.at, s.expect, s.len) != 0) {
             ++bad;
             if (log) Log("MISMATCH %s @%p%s", s.what, s.at,
                          s.at[0] == 0xE9 ? ", already hooked by another mod?" : "");
@@ -215,6 +224,7 @@ static bool PrepareHooks(size_t imageSize) {
 
 static void Relock(int n) {     // reverse order, because sites can share a page
     for (int i = n - 1; i >= 0; --i) {
+        if (!g_apply[g_sites[i].group]) continue;
         DWORD tmp;
         if (!VirtualProtect(g_sites[i].at, g_sites[i].len, g_sites[i].old, &tmp))
             Log("WARN: protection not restored at %s: %lu", g_sites[i].what, GetLastError());
@@ -222,21 +232,58 @@ static void Relock(int n) {     // reverse order, because sites can share a page
 }
 
 // Every call that can fail happens before the first write.
+// Only the sites of features marked in g_apply are touched.
 static bool Commit() {
-    for (int i = 0; i < kSites; ++i)
+    for (int i = 0; i < kSites; ++i) {
+        if (!g_apply[g_sites[i].group]) continue;
         if (!VirtualProtect(g_sites[i].at, g_sites[i].len, PAGE_EXECUTE_READWRITE, &g_sites[i].old)) {
             Log("FAIL: VirtualProtect %s: %lu", g_sites[i].what, GetLastError());
             Relock(i);
             return false;
         }
-    if (CountMismatches(true)) { Relock(kSites); return false; }
-    for (const Site& s : g_sites) memcpy(s.at, s.bytes, s.len);
+    }
+    for (int g = 0; g < G_COUNT; ++g)
+        if (g_apply[g] && CountMismatches(g, true)) { Relock(kSites); return false; }
+    for (const Site& s : g_sites) if (g_apply[s.group]) memcpy(s.at, s.bytes, s.len);
     Relock(kSites);
     for (const Site& s : g_sites) {
+        if (!g_apply[s.group]) continue;
         FlushInstructionCache(GetCurrentProcess(), s.at, s.len);
         Log("applied %s", s.what);
     }
     return true;
+}
+
+// ----------------------------------------------------------------- settings
+// Reads UnifiedLimitAdjuster.ini beside the ASI and writes a default one when
+// it is missing. A missing key counts as on.
+static void LoadSettings() {
+    char ini[MAX_PATH];
+    strcpy(ini, g_logpath);
+    char* s = strrchr(ini, '\\');
+    if (!s || (s - ini) + 32 >= MAX_PATH) return;
+    strcpy(s + 1, "UnifiedLimitAdjuster.ini");
+    if (GetFileAttributesA(ini) == INVALID_FILE_ATTRIBUTES) {
+        FILE* f = fopen(ini, "w");
+        if (f) {
+            fputs("; Unified Limit Adjuster settings. 1 = on, 0 = off.\n"
+                  "; Switch a feature off when another mod already does the same job.\n"
+                  "; Restart the game after a change. ula.log shows what was applied.\n"
+                  "[Features]\n"
+                  "; Vehicle bones 128 to 255\n"
+                  "Bones255 = 1\n"
+                  "; Vehicle physics parts 64 to 128\n"
+                  "Parts128 = 1\n"
+                  "; Vehicle extras 13 to 16\n"
+                  "Extras16 = 1\n", f);
+            fclose(f);
+            Log("settings: wrote default UnifiedLimitAdjuster.ini");
+        }
+    }
+    for (int g = 0; g < G_COUNT; ++g)
+        g_on[g] = GetPrivateProfileIntA("Features", kGroupKey[g], 1, ini) != 0;
+    g_extrasOn = GetPrivateProfileIntA("Features", "Extras16", 1, ini) != 0;
+    Log("settings: Bones255=%d Parts128=%d Extras16=%d", g_on[G_BONES], g_on[G_PARTS], g_extrasOn);
 }
 
 // ------------------------------------------------------------------- extras
@@ -328,29 +375,52 @@ static DWORD WINAPI Worker(LPVOID) {
     if (!g_base) return 1;
     const size_t len = ImageSize();
     if (len < 0x2854a58) { Log("image too small, not build 3889, nothing changed"); return 2; }
-    if (!g_extrasState && !RegisterExtras(len, "late"))
+    if (g_extrasOn && !g_extrasState && !RegisterExtras(len, "late"))
         Log("extras: name table not readable. Not registered.");
     g_fill = g_base + 0x1881a50;
     BuildSites();
 
-    // Wait until every site is decrypted.
-    int tries = 0;
-    while (CountMismatches(false)) {
-        if (++tries >= 240) {
-            CountMismatches(true);
-            Log("sites do not match build 3889, nothing changed");
-            return 2;
-        }
+    // Wait until the sites of every enabled feature are decrypted. Once at
+    // least half of all sites match, the code is decrypted, so a site that
+    // still differs after a short grace period was changed by another mod.
+    int matched = 0;
+    for (int tries = 0, grace = 0; ; ++tries) {
+        matched = 0;
+        for (const Site& s : g_sites) if (memcmp(s.at, s.expect, s.len) == 0) ++matched;
+        bool pending = false;
+        for (int g = 0; g < G_COUNT; ++g) if (g_on[g] && CountMismatches(g, false)) pending = true;
+        if (!pending || tries >= 240) break;
+        if (matched * 2 >= kSites && ++grace > 4) break;
         Sleep(500);
     }
-    Log("all %d sites match, base=%p", kSites, (void*)g_base);
+    if (matched * 2 < kSites) {
+        for (int g = 0; g < G_COUNT; ++g) CountMismatches(g, true);
+        Log("sites do not match build 3889, nothing changed");
+        return 2;
+    }
 
-    if (!PrepareHooks(len) || !Commit()) {
+    int applied = 0, refused = 0;
+    for (int g = 0; g < G_COUNT; ++g) {
+        int count = 0;
+        for (const Site& s : g_sites) if (s.group == g) ++count;
+        if (!g_on[g]) { Log("%s: off in UnifiedLimitAdjuster.ini", kGroupKey[g]); continue; }
+        if (CountMismatches(g, true)) {
+            Log("%s: skipped, another mod has changed this code. Nothing in this feature was changed.", kGroupKey[g]);
+            refused += count;
+            continue;
+        }
+        g_apply[g] = true;
+        applied += count;
+    }
+    Log("base=%p, %d of %d sites match", (void*)g_base, matched, kSites);
+
+    if (applied && (!PrepareHooks(len) || !Commit())) {
         Log("=== ULA aborted: no code sites changed ===");
         return 3;
     }
-    Log("=== ULA done: %d applied, 0 refused ===", kSites);
-    return 0;
+    for (int g = 0; g < G_COUNT; ++g) if (g_apply[g]) Log("%s: applied", kGroupKey[g]);
+    Log("=== ULA done: %d applied, %d refused ===", applied, refused);
+    return refused ? 4 : 0;
 }
 
 BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID) {
@@ -360,10 +430,12 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID) {
         char* s = strrchr(g_logpath, '\\');
         if (s) strcpy(s + 1, "ula.log"); else g_logpath[0] = 0;
         Log("=== ULA 0.1.0 starting ===");
+        LoadSettings();
         g_base = (uintptr_t)GetModuleHandleW(nullptr);
         // The name table is plain data, so register extras here, before the
         // game hashes the table. If it is not readable yet the worker retries.
-        if (g_base && ImageSize() >= 0x2854a58) RegisterExtras(ImageSize(), "early");
+        if (!g_extrasOn) Log("Extras16: off in UnifiedLimitAdjuster.ini");
+        else if (g_base && ImageSize() >= 0x2854a58) RegisterExtras(ImageSize(), "early");
         HANDLE t = CreateThread(nullptr, 0, Worker, nullptr, 0, nullptr);
         if (t) CloseHandle(t);
     }
