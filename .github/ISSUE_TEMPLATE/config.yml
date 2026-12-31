@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or help
+    url: https://discord.gg/9SbVyeq8ZY
+    about: Ask on the Upfit Discord.
+  - name: Upfit
+    url: https://upfit.dev
+    about: The vehicle editor ULA was made for.

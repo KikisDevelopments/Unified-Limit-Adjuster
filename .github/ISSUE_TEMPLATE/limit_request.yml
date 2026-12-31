@@ -1,0 +1,22 @@
+name: Limit request
+description: Ask for another vehicle limit to be raised
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: limit
+    attributes:
+      label: Which limit
+      description: What the game stops you doing, and the number where it stops if you know it.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What you would build with it
+    validations:
+      required: true
+  - type: textarea
+    id: symptom
+    attributes:
+      label: What happens today when you go past it
+      description: Crash, missing part, wrong part hidden, nothing at all.
