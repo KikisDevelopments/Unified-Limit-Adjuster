@@ -16,6 +16,7 @@ For GTA V Legacy, Steam, build 1.0.3889.
   - The collision tree of a vehicle with more than 64 parts no longer overruns its header buffer when the game copies it.
   - Breaking glass on part 64 or higher no longer hides another part.
 - **Vehicle extras `extra_13` to `extra_16`.**
+- The ASI file is code-signed.
 - **`UnifiedLimitAdjuster.ini`** switches each of the three features on or off.
 - Each feature is applied whole or not at all. ULA checks the original bytes at every place first. When another mod has
   changed a place that one feature needs, only that feature is skipped. The result is written to `ula.log`.

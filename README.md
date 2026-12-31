@@ -67,13 +67,14 @@ higher, another extras adjuster loaded at the same time, and a car with more tha
   can overrun a buffer when it copies the collision tree. ULA corrects both.
 - **Extras.** The bone names `extra_13` to `extra_16` are added to the game's list. The game already handles them.
 
-ULA changes game code in memory only. It does not change any file on disk.
+ULA changes game code in memory only. It does not change any file on disk. The ASI file is code-signed; Windows shows the
+developer's own name as the publisher, not Kiki's Development.
 
 ## Install
 
 1. You need an ASI loader (`dinput8.dll`), the same one ScriptHookV uses.
-2. Get the newest beta from the [releases page](https://github.com/KikisDevelopments/Unified-Limit-Adjuster/releases). Compare
-   the file with the SHA-256 sum listed there.
+2. Get the newest beta from the [releases page](https://github.com/KikisDevelopments/Unified-Limit-Adjuster/releases). The
+   SHA-256 sums are listed there.
 3. Copy `UnifiedLimitAdjuster.asi` into the GTA V folder, beside `GTA5.exe`.
 4. Start the game. `ula.log` and `UnifiedLimitAdjuster.ini` appear in the same folder.
 
