@@ -147,6 +147,12 @@ those places first, ULA skips that feature and says so in `ula.log`.
   - Count the hierarchy from the top, with `chassis` as 0. The order in the modelling tool is the order in the file.
   - Must be in the first 128: `chassis`, `chassis_lowlod`, `chassis_dummy`, `bodyshell`, wheels, suspension, hubs, doors, handles, bonnet, boot, bumpers, wings, windows, windscreens, all lights, dials, steering wheel, engine, exhausts, `siren1` to `siren20`, `siren_glass1` to `siren_glass20`, all extras, `misc_a` to `misc_z` and mod parts.
   - May come after: seats, wheel meshes, `siren21` and up, and parts with names of your own. `siren33` to `siren44` past the first 128 flashed with a 64-siren plugin on one test car in single player; FiveM and other siren plugins are not tried.
+- **Building in ZModeler 3: raise its own bone limit too.**
+  - ZModeler stops at 128 bones per vehicle by default. Its author gives these steps to raise it.
+  - Open Settings > Profile > Editor, then go to Preferences > Filters > GTA Rage.
+  - Set "Max bones" from 128 to 256, press OK and restart ZModeler.
+  - If the value goes back to 128, set it again and use "Save profile" to keep it.
+  - The first-128 rule for named parts still applies after this.
 - **Cars over 128 bones from some modelling tools need their files repaired.**
   - Above 128 bones, some tools write each mesh with its own short bone list. The game does not read that list on vehicles, so most of the car follows the wrong bones.
   - Signs: the body disappears when an extra is switched off, windows move with the sirens, and doors leave their paint behind when they open.
