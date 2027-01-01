@@ -57,7 +57,9 @@
 - The 133-bone car, the 127-bone car with 68 physics parts and the car with 16 extras: the same results as in single player.
 
 **Not tried in the game yet:** the original SirenSetting Limit Adjuster (32 sirens) beside ULA, siren bones at index 128 or
-higher, another extras adjuster loaded at the same time, a car with more than 68 physics parts, and two players on one FiveM server.
+higher, another extras adjuster loaded at the same time, a car with more than 68 physics parts, two players on one FiveM server, and a
+car reordered to follow the first-128 rule in [Known limits](#known-limits). That rule comes from a tester's car and from
+reading the game code.
 
 ## What it does
 
@@ -67,7 +69,8 @@ higher, another extras adjuster loaded at the same time, a car with more than 68
 | Physics parts per vehicle | 64 | 128 |
 | Vehicle extras | `extra_1` to `extra_12` | `extra_1` to `extra_16` |
 
-- **Bones.** A vehicle with more than 128 bones no longer crashes the game when it takes damage.
+- **Bones.** A vehicle with more than 128 bones no longer crashes the game when it takes damage. Parts the game knows by name
+  must still be among the first 128, see [Known limits](#known-limits).
 - **Physics parts.** Above 64 parts the stock game hides the wrong part when glass breaks, for example the whole chassis, and
   can overrun a buffer when it copies the collision tree. ULA corrects both.
 - **Extras.** The bone names `extra_13` to `extra_16` are added to the game's list. The game already handles them.
@@ -139,7 +142,11 @@ those places first, ULA skips that feature and says so in `ula.log`.
 ## Known limits
 
 - Parts on bone 128 and up get no bullet holes, scrapes or dirt. Put parts that should show damage in the first 128 bones.
-- `extra_1` to `extra_16` bones must sit at a bone index below 128.
+- **Parts the game knows by name must be among the first 128 bones.** The game has this limit and ULA does not lift it.
+  A car that breaks the rule can spawn without wheels or fall through the ground.
+  - Count the hierarchy from the top, with `chassis` as 0. The order in the modelling tool is the order in the file.
+  - Must be in the first 128: `chassis`, `chassis_lowlod`, `chassis_dummy`, `bodyshell`, wheels, suspension, hubs, doors, handles, bonnet, boot, bumpers, wings, windows, windscreens, all lights, dials, steering wheel, engine, exhausts, `siren1` to `siren20`, `siren_glass1` to `siren_glass20`, all extras, `misc_a` to `misc_z` and mod parts.
+  - May come after: seats, wheel meshes, `siren21` and up, and parts with names of your own. Sirens past the first 128 are not tried with siren plugins.
 - Without ULA, or with `Extras16` off, parts on `extra_13` to `extra_16` are always visible. Use them for optional equipment,
   not for parts that must be hidden by default.
 - `carcols` kits can name `extra_13` and `extra_14` but not `extra_15` or `extra_16`.
