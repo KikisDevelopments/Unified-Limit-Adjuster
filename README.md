@@ -57,9 +57,7 @@
 - The 133-bone car, the 127-bone car with 68 physics parts and the car with 16 extras: the same results as in single player.
 
 **Not tried in the game yet:** the original SirenSetting Limit Adjuster (32 sirens) beside ULA, siren bones at index 128 or
-higher, another extras adjuster loaded at the same time, a car with more than 68 physics parts, two players on one FiveM server, and a
-car reordered to follow the first-128 rule in [Known limits](#known-limits). That rule comes from a tester's car and from
-reading the game code.
+higher in FiveM or with a 32-siren plugin, another extras adjuster loaded at the same time, a car with more than 68 physics parts, and two players on one FiveM server.
 
 ## What it does
 
@@ -143,10 +141,16 @@ those places first, ULA skips that feature and says so in `ula.log`.
 
 - Parts on bone 128 and up get no bullet holes, scrapes or dirt. Put parts that should show damage in the first 128 bones.
 - **Parts the game knows by name must be among the first 128 bones.** The game has this limit and ULA does not lift it.
-  A car that breaks the rule can spawn without wheels or fall through the ground.
+  A car that breaks the rule can spawn without wheels, fall through the ground or freeze the game.
+  Tested on two cars, one in single player and one in FiveM: both failed with wheels and chassis parts past the first 128 and worked once the bones were renumbered.
   - Count the hierarchy from the top, with `chassis` as 0. The order in the modelling tool is the order in the file.
   - Must be in the first 128: `chassis`, `chassis_lowlod`, `chassis_dummy`, `bodyshell`, wheels, suspension, hubs, doors, handles, bonnet, boot, bumpers, wings, windows, windscreens, all lights, dials, steering wheel, engine, exhausts, `siren1` to `siren20`, `siren_glass1` to `siren_glass20`, all extras, `misc_a` to `misc_z` and mod parts.
-  - May come after: seats, wheel meshes, `siren21` and up, and parts with names of your own. Sirens past the first 128 are not tried with siren plugins.
+  - May come after: seats, wheel meshes, `siren21` and up, and parts with names of your own. `siren33` to `siren44` past the first 128 flashed with a 64-siren plugin on one test car in single player; FiveM and other siren plugins are not tried.
+- **Cars over 128 bones from some modelling tools need their files repaired.**
+  - Above 128 bones, some tools write each mesh with its own short bone list. The game does not read that list on vehicles, so most of the car follows the wrong bones.
+  - Signs: the body disappears when an extra is switched off, windows move with the sirens, and doors leave their paint behind when they open.
+  - Reordering the hierarchy does not cure this. The model files have to be rewritten into the form the game's own cars use. ULA does not do that yet.
+  - A repair tool is in preparation and is not released yet. It has repaired one such car, which then worked in FiveM.
 - Without ULA, or with `Extras16` off, parts on `extra_13` to `extra_16` are always visible. Use them for optional equipment,
   not for parts that must be hidden by default.
 - `carcols` kits can name `extra_13` and `extra_14` but not `extra_15` or `extra_16`.
