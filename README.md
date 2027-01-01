@@ -62,6 +62,7 @@
 **Tried in FiveM:** by the developer, with one player on a local server, on game build 3889.
 
 - The 133-bone car, the 127-bone car and the car with 26 extras: the same results as in single player.
+- The signed release with its default settings: `ula.log` ends `117 applied, 0 refused`. A 136-bone car with named parts past bone 127 stays on the ground there too, and the log names the bones.
 - `AutoBoneFix` on a builder's 136-bone car that needed both repairs. Before, its body followed `extra_1` and its windows followed siren bones. With the switch on, the body, windows, doors and steering wheel are right. The car was deleted and spawned again several times, with a 64-siren plugin loaded.
 
 **Not tried in the game yet:**

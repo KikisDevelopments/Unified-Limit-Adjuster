@@ -5,7 +5,7 @@ User-visible changes to Unified Limit Adjuster, newest first. The format follows
 
 ## [Unreleased]
 
-## [0.2.0] More limits and a repair for cars over 128 bones - UNRELEASED
+## [0.2.0] More limits and a repair for cars over 128 bones - 2027-01-01
 
 ### Added
 
@@ -32,8 +32,9 @@ User-visible changes to Unified Limit Adjuster, newest first. The format follows
 
 ### Tried in the game
 
-- Single player: every feature above, on the signed release file. See the readme for the cars.
-- FiveM, one player on a local server: extras 1 to 26, and `AutoBoneFix` on a builder's 136-bone car with a 64-siren
+- Single player: every feature above. The two fixes ran on a test build, the rest on the signed file. See the readme for
+  the cars.
+- FiveM, one player on a local server: the signed release file with default settings, extras 1 to 26, and `AutoBoneFix` on a builder's 136-bone car with a 64-siren
   plugin loaded.
 
 ### Not tried yet
