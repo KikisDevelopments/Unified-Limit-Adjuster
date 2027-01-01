@@ -112,6 +112,7 @@ ULA works in FiveM while FiveM runs game build 3889.
 - Not tested between two players yet. From the size of the game's network message, extras 13 to 15 should match between
   players and extra 16 should not.
 - FiveM allows plugins [at your own risk](https://docs.fivem.net/docs/client-manual/) and gives no support for them.
+- ULA gives no gameplay advantage, but it cannot promise how FiveM's or any server's anti-cheat treats a plugin. Ask the server's staff before you join with it if you are unsure.
 
 ## Settings
 
