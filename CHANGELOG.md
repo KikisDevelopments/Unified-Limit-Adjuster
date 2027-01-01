@@ -5,6 +5,21 @@ User-visible changes to Unified Limit Adjuster, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] FiveM - 2026-12-31
+
+### Added
+
+- **ULA now loads in FiveM** on game build 3889. The file carries the build tag that FiveM asks for. Nothing else in the
+  program changed.
+
+### Tried in the game
+
+- FiveM, one player on a local server: the 133-bone car, the 127-bone car with 68 physics parts and the car with 16 extras.
+
+### Not tried yet
+
+- two players on one FiveM server
+
 ## [0.1.0] First public beta - 2026-12-31
 
 For GTA V Legacy, Steam, build 1.0.3889.

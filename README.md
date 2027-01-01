@@ -1,7 +1,7 @@
 <h1 align="center">Unified Limit Adjuster</h1>
 
 <p align="center">
-  <b>Raises GTA V's vehicle bone, physics part and extras limits, for detailed emergency vehicles in LSPDFR and single player.</b><br>
+  <b>Raises GTA V's vehicle bone, physics part and extras limits, for detailed emergency vehicles in LSPDFR, single player and FiveM.</b><br>
   One ASI file. It changes the game in memory only, checks every place before it writes, and each feature has its own switch.
 </p>
 
@@ -20,16 +20,17 @@
 |---|---|
 | **For** | People who build or drive police, fire and ambulance cars with more detail than the game allows |
 | **Raises** | Vehicle bones 128 to 255, physics parts 64 to 128, vehicle extras 12 to 16 |
-| **State** | Beta. [Tried in the game](#status) on one PC, in single player |
+| **State** | Beta. [Tried in the game](#status) on one PC, in single player and in FiveM with one player |
 | **Cost** | Free and open source, [MIT licence](#licence-and-credits) |
 | **Get it** | [Download the beta](#install), or [build it from source](#build-from-source) |
-| **Needs** | GTA V Legacy on Steam, build 1.0.3889, and an ASI loader. Story mode only |
+| **Needs** | GTA V Legacy on Steam, build 1.0.3889, and an ASI loader. Story mode, or [FiveM](#fivem) |
 | **Help** | [Discord](https://discord.gg/9SbVyeq8ZY), or [open an issue](https://github.com/KikisDevelopments/Unified-Limit-Adjuster/issues) |
 
 <p align="center">
   <a href="#status">Status</a> ·
   <a href="#what-it-does">What it does</a> ·
   <a href="#install">Install</a> ·
+  <a href="#fivem">FiveM</a> ·
   <a href="#settings">Settings</a> ·
   <a href="#works-with">Works with</a> ·
   <a href="#known-limits">Known limits</a> ·
@@ -51,8 +52,12 @@
 - Stock cars: windows break and repair as they do without ULA.
 - Each feature switched off in the settings file.
 
+**Tried in FiveM:** by the developer, with one player on a local server, on game build 3889.
+
+- The 133-bone car, the 127-bone car with 68 physics parts and the car with 16 extras: the same results as in single player.
+
 **Not tried in the game yet:** the original SirenSetting Limit Adjuster (32 sirens) beside ULA, siren bones at index 128 or
-higher, another extras adjuster loaded at the same time, and a car with more than 68 physics parts.
+higher, another extras adjuster loaded at the same time, a car with more than 68 physics parts, and two players on one FiveM server.
 
 ## What it does
 
@@ -91,6 +96,22 @@ Open `ula.log`. The last line should read:
 Above it there is one line for each feature: applied, off in the ini, or skipped because another mod has changed that code.
 If the log says "aborted" or "nothing changed", ULA changed nothing. That happens on any other game build.
 
+## FiveM
+
+ULA works in FiveM while FiveM runs game build 3889.
+
+1. Open the FiveM Application Data folder and copy `UnifiedLimitAdjuster.asi` into its `plugins` folder. Make the folder if
+   it is not there.
+2. Start FiveM and join a server. `ula.log` and `UnifiedLimitAdjuster.ini` appear in the `plugins` folder.
+
+- **Every player needs ULA.** A server cannot send it to its players.
+- A player without ULA is expected to crash near a damaged car with more than 128 bones, as the game does without ULA. This
+  has not been tried.
+- A server that sets `sv_pureLevel 2` blocks all plugins.
+- Not tested between two players yet. From the size of the game's network message, extras 13 to 15 should match between
+  players and extra 16 should not.
+- FiveM allows plugins [at your own risk](https://docs.fivem.net/docs/client-manual/) and gives no support for them.
+
 ## Settings
 
 `UnifiedLimitAdjuster.ini` has one switch for each feature. 1 is on, 0 is off. All three are on by default. Restart the game
@@ -125,14 +146,14 @@ those places first, ULA skips that feature and says so in `ula.log`.
 - Keep cars to 123 physics parts or fewer. From 124 parts up the game can crash when the car is hit. This was found in the
   game code and is not fixed yet. More than 128 parts is not supported at all.
 - Above 64 physics parts, a wheel can be hidden when the part 64 places after it breaks off. Keep that part unbreakable.
-- Story mode only. ULA is not made for GTA Online or FiveM, and GTA V Enhanced is not supported.
+- GTA Online and GTA V Enhanced are not supported.
 
 ## Getting help
 
 Ask on [Discord](https://discord.gg/9SbVyeq8ZY) or [open an issue](https://github.com/KikisDevelopments/Unified-Limit-Adjuster/issues/new/choose).
 Please include:
 
-- `ula.log` from the GTA V folder
+- `ula.log` from the GTA V folder, or from the FiveM `plugins` folder
 - the newest `.dmp` file from `%LOCALAPPDATA%\Rockstar Games\GTAV\CrashLogs`, if the game crashed
 - the car, and what you did just before it happened
 - your list of other ASI files

@@ -1,0 +1,5 @@
+// FiveM loads an ASI only when it carries this resource. The number is the game exe build.
+FX_ASI_BUILD 3889
+BEGIN
+    "\0"
+END

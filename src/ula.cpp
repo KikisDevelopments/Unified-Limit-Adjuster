@@ -429,7 +429,7 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID) {
         GetModuleFileNameA(h, g_logpath, MAX_PATH);
         char* s = strrchr(g_logpath, '\\');
         if (s) strcpy(s + 1, "ula.log"); else g_logpath[0] = 0;
-        Log("=== ULA 0.1.0 starting ===");
+        Log("=== ULA 0.1.1 starting ===");
         LoadSettings();
         g_base = (uintptr_t)GetModuleHandleW(nullptr);
         // The name table is plain data, so register extras here, before the

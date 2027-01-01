@@ -5,7 +5,9 @@ ml64 /nologo /c detours.asm
 if errorlevel 1 goto err
 cl /nologo /O2 /MT /c ula.cpp
 if errorlevel 1 goto err
-link /nologo /DLL /OUT:UnifiedLimitAdjuster.asi ula.obj detours.obj kernel32.lib
+rc /nologo /fo ula.res ula.rc
+if errorlevel 1 goto err
+link /nologo /DLL /OUT:UnifiedLimitAdjuster.asi ula.obj detours.obj ula.res kernel32.lib
 if errorlevel 1 goto err
 echo EXIT=0
 goto eof
