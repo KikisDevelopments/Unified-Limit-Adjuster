@@ -195,7 +195,8 @@ ground or freeze the game. With `NamedBoneGuard` on, `ula.log` lists each mispla
 
 ### ZModeler 3: raise its own bone limit
 
-ZModeler stops at 128 bones per vehicle by default. Its author gives these steps to raise it.
+ZModeler stops at 128 bones per vehicle by default. Raise the limit before you export a car with more than 128 bones.
+Its author gives these steps.
 
 1. Open Settings > Profile > Editor, then go to Preferences > Filters > GTA Rage.
 2. Set "Max bones" from 128 to 256, press OK and restart ZModeler.
@@ -210,8 +211,9 @@ vehicles, so most of the car follows the wrong bones.
   behind when they open.
 - Reordering the hierarchy does not cure this.
 - `AutoBoneFix` repairs it at load. Seen on one builder's car, in FiveM.
-- One builder's later export of the same car did not have the fault. Raising ZModeler's bone limit before export may be
-  what prevents it. This is not confirmed.
+- Raise ZModeler's bone limit before you export a car with more than 128 bones. One builder exported the same car
+  before and after raising it to 256. The export before had the fault and the export after did not. This is one car, so
+  check your own export in the game.
 
 ### What `AutoBoneFix` does and does not do
 
