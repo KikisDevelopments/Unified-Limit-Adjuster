@@ -5,6 +5,48 @@ User-visible changes to Unified Limit Adjuster, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] More limits and a repair for cars over 128 bones - UNRELEASED
+
+### Added
+
+- **Vehicle extras `extra_17` to `extra_26`** (`Extras26`).
+- **Bullet holes and scrapes on bones 128 to 254** (`DecalsHighBones`). Before, parts on those bones took none.
+- **Add-on vehicle model slots raised from 640 to at least 768** (`AddonCapacity`). A larger value in a gameconfig is kept.
+- **Safety net for misplaced named parts** (`NamedBoneGuard`). A part the game knows by name that sits past bone 127 now
+  counts as missing, and `ula.log` names it with its position. Before, such a car could fall through the ground or freeze
+  the game.
+- **Repair at load** (`AutoBoneFix`, off by default). For a car with more than 128 bones, ULA renumbers the bones in memory
+  so that named parts are among the first 128, and rewrites mesh bone numbers into the form the game reads. The car's
+  files are not changed.
+
+### Fixed
+
+- A car with 124 to 128 physics parts no longer risks a crash when it is hit.
+- Above 64 physics parts, a wheel is no longer hidden when the part 64 places after it breaks off.
+
+### Changed
+
+- The default settings file has eight switches. An old settings file still works: a missing switch counts as on, except
+  `AutoBoneFix`.
+- With the default settings `ula.log` ends `117 applied, 0 refused`.
+
+### Tried in the game
+
+- Single player: every feature above, on the signed release file. See the readme for the cars.
+- FiveM, one player on a local server: extras 1 to 26, and `AutoBoneFix` on a builder's 136-bone car with a 64-siren
+  plugin loaded.
+
+### Not tried yet
+
+- two players on one FiveM server
+- `AutoBoneFix` on more than two cars, on a car with cloth, or over a long session
+
+### Known limits
+
+- Parts the game knows by name must be among the first 128 bones, or the car needs `AutoBoneFix` or repaired files.
+- In FiveM, extras 16 to 26 are not sent to other players.
+- More than 128 physics parts is not supported.
+
 ## [0.1.1] FiveM - 2026-12-31
 
 ### Added
