@@ -169,10 +169,18 @@ those places first, ULA skips that feature and says so in `ula.log`.
 slot that counts to 127. ULA cannot widen that slot.
 
 - Count the hierarchy from the top, with `chassis` as 0. The order in the modelling tool is the order in the file.
-- **Must be in the first 128:** `chassis`, `chassis_lowlod`, `chassis_dummy`, `bodyshell`, wheels, suspension, hubs, doors,
-  handles, bonnet, boot, bumpers, wings, windows, windscreens, all lights, dials, steering wheel, engine, exhausts, `siren1`
-  to `siren20`, `siren_glass1` to `siren_glass20`, all extras, `misc_a` to `misc_z` and mod parts.
-- **May come after:** seats, wheel meshes, `siren21` and up, and parts with names of your own.
+- **Must be in the first 128:** every name in [docs/known-bone-names.txt](docs/known-bone-names.txt), which is the game's
+  own list of 609, and `extra_13` to `extra_26`. The main groups are `chassis`, `chassis_lowlod`, `chassis_dummy`,
+  `bodyshell`, wheels, suspension, hubs, doors, handles, bonnet, boot, bumpers, wings, roof, spoiler, windows, windscreens,
+  all lights, number plate, dials, steering wheel, engine, petrol cap and tank, exhausts, `siren1` to `siren20`,
+  `siren_glass1` to `siren_glass20`, all extras, `misc_a` to `misc_z`, `misc_1`, `misc_2`, `misc_10` to `misc_12` and
+  mod parts.
+- **May come after:** seats, wheel meshes, `siren21` and up, `siren_glass21` and up, and most parts with names of your
+  own.
+- **A few invented names count as known ones.** The game matches parts by a short code made from the name, and some
+  names share a code. `misc_f42` is one example. `NamedBoneGuard` lists such a bone in `ula.log` like any other.
+- **Extra 10 must be named `extra_ten`.** The game does not know `extra_10` as an extra.
+- Planes, helicopters, bikes, boats and trailers have more known names than cars.
 - A car can have up to 255 bones, but no more than 128 of them can be named parts.
 
 A car that breaks the rule loses those parts. Without ULA's safety net it can also spawn without wheels, fall through the
@@ -209,7 +217,7 @@ vehicles, so most of the car follows the wrong bones.
 
 - It acts only on cars with more than 128 bones that need it. Every other vehicle passes through unchanged.
 - It changes the car in memory. The files on disk, and any lock on them, stay as they are.
-- It writes one line per repaired car to `ula.log`, or the reason it left a car alone.
+- It writes one line per repaired file to `ula.log`, so two per car, or the reason it left a car alone.
 - It leaves a car alone when no order fits all named parts in the first 128, when the car has cloth, or when the file is
   not what it expects. `NamedBoneGuard` still covers such a car.
 - It is off by default because it is new. It has repaired two cars so far.
@@ -223,8 +231,8 @@ vehicles, so most of the car follows the wrong bones.
 ## Known limits
 
 - More than 128 physics parts is not supported.
-- `carcols` kits can name `extra_13` and `extra_14`. Higher extras are not tried in kits.
-- Siren glass takes no bullet holes, on any bone. The game works that way.
+- `carcols` kits: ULA adds the names `extra_15` to `extra_26` for kits. Extras 13 and up are not tried in a kit in the game.
+- Parts named `siren_glass1` to `siren_glass20` take no bullet holes, on any bone. The game works that way.
 - In FiveM, extras 16 to 26 are not sent to other players.
 - GTA Online and GTA V Enhanced are not supported.
 - A game update needs a new ULA build.

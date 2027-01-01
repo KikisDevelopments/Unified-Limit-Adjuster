@@ -5,6 +5,11 @@ User-visible changes to Unified Limit Adjuster, newest first. The format follows
 
 ## [Unreleased]
 
+### Documentation
+
+- The first-128 rule in the readme is corrected and now links the game's full list of known bone names.
+- Extra 10 must be named `extra_ten`.
+
 ## [0.2.0] More limits and a repair for cars over 128 bones - 2027-01-01
 
 ### Added
