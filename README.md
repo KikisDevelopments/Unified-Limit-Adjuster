@@ -269,5 +269,7 @@ ULA is by Kiki's Development, under the [MIT licence](LICENSE). It is independen
 other mods. Please link to the release page instead of re-uploading the file, so people get the build that matches their
 game version.
 
+Thanks to Chris' Creations for first finding the fault in cars with more than 128 bones, and for letting his car be used for testing.
+
 ULA is a fan-made tool. **It is not affiliated with or endorsed by Rockstar Games or Take-Two Interactive.** Grand Theft
 Auto V is a trademark of Take-Two Interactive. The other products named here belong to their owners.

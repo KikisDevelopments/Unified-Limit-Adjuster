@@ -42,6 +42,10 @@ User-visible changes to Unified Limit Adjuster, newest first. The format follows
 - two players on one FiveM server
 - `AutoBoneFix` on more than two cars, on a car with cloth, or over a long session
 
+### Thanks
+
+- Thanks to Chris' Creations for first finding the fault in cars with more than 128 bones, and for letting his car be used for testing.
+
 ### Known limits
 
 - Parts the game knows by name must be among the first 128 bones, or the car needs `AutoBoneFix` or repaired files.
