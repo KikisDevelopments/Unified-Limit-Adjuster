@@ -177,8 +177,9 @@ slot that counts to 127. ULA cannot widen that slot.
   mod parts.
 - **May come after:** seats, wheel meshes, `siren21` and up, `siren_glass21` and up, and most parts with names of your
   own.
-- **A few invented names count as known ones.** The game matches parts by a short code made from the name, and some
-  names share a code. `misc_f42` is one example. `NamedBoneGuard` lists such a bone in `ula.log` like any other.
+- **About one invented name in a hundred counts as a known one.** The game matches parts by a short code made from the
+  name, and some names share a code. `misc_f42` is one example. `NamedBoneGuard` lists such a bone in `ula.log` like any
+  other, under the known name it collides with.
 - **Extra 10 must be named `extra_ten`.** The game does not know `extra_10` as an extra.
 - Planes, helicopters, bikes, boats and trailers have more known names than cars.
 - A car can have up to 255 bones, but no more than 128 of them can be named parts.
